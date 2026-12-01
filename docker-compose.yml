@@ -2,8 +2,6 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: bzhd-postgres
-    ports:
-      - "127.0.0.1:5433:5432"
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-bzhd_bot}
@@ -11,7 +9,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       TZ: ${TZ:-Europe/Vilnius}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ${POSTGRES_DATA_DIR:-/srv/bzhd_bot/postgres}:/var/lib/postgresql/data
+    networks:
+      - backend
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
@@ -25,10 +25,9 @@ services:
         max-file: "3"
 
   bot:
-    image: bzhdbot/bzhd-bot:latest
-    pull_policy: missing
+    image: bzhdbot/bzhd-bot:${BOT_IMAGE_TAG:-1.0.0}
+    pull_policy: always
     container_name: bzhd-bot
-    network_mode: host
     restart: unless-stopped
     init: true
     env_file:
@@ -41,8 +40,10 @@ services:
       HEALTH_FILE: /tmp/bzhd_bot_heartbeat
       TZ: ${TZ:-Europe/Vilnius}
     volumes:
-      - bot_logs:/var/log/bzhd_bot
-      - ./data:/app/data
+      - ${BOT_LOGS_DIR:-/srv/bzhd_bot/logs}:/var/log/bzhd_bot
+      - ${BOT_DATA_DIR:-/srv/bzhd_bot/data}:/app/data
+    networks:
+      - backend
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,10 +62,6 @@ services:
       options:
         max-size: "20m"
         max-file: "5"
-
-volumes:
-  postgres_data:
-  bot_logs:
 
 networks:
   backend:

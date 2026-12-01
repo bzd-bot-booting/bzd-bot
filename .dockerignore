@@ -26,3 +26,6 @@ __pycache__/
 *.zip
 *.dump
 *.bak
+
+# Local configuration backups
+.local-backup/
